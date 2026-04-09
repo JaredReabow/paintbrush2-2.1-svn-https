@@ -213,9 +213,9 @@ static void SWCollectSubviewsRecursive(NSView *view, NSMutableArray *outViews)
 
 - (void)windowDidResize:(NSNotification *)notification
 {
-	if ([notification object] == [self window]) {
-		[self normalizeToolboxLayout];
-	}
+	// The toolbox is now embedded in the document window's sidebar.
+	// Re-normalize whenever any window resizes so the layout stays correct.
+	[self normalizeToolboxLayout];
 }
 
 
@@ -260,10 +260,16 @@ static void SWCollectSubviewsRecursive(NSView *view, NSMutableArray *outViews)
 
 // Alert the observers that something's going on
 - (void)awakeFromNib
-{	
+{
 	// Mah toolbox!  MINE!
 	toolbox = [[SWToolbox alloc] initWithDocument:nil];
-	
+
+	// Save a direct reference to the panel content view so we can embed it later.
+	// Then immediately hide the panel window — the toolbox is now embedded inside
+	// the document window, so the floating panel must never appear.
+	_toolboxRootView = [[[self window] contentView] retain];
+	[[self window] orderOut:nil];
+
 	// Set the starting toolbox info
 	[self setLineWidthDisplay:3];
 	[self setForegroundColor:[NSColor colorWithCalibratedRed:0.0 green:0.0 blue:0.0 alpha:1.0]];
@@ -273,6 +279,15 @@ static void SWCollectSubviewsRecursive(NSView *view, NSMutableArray *outViews)
 	[self changeCurrentTool:toolMatrix];
 	[self normalizeToolboxLayout];
 	[self performSelector:@selector(normalizeToolboxLayout) withObject:nil afterDelay:0.0];
+}
+
+// Returns the toolbox root view for embedding in a document window's sidebar.
+// Forces the nib to load if it hasn't already.
+- (NSView *)toolboxRootView
+{
+	if (!_toolboxRootView)
+		[self loadWindow];
+	return _toolboxRootView;
 }
 
 
@@ -315,22 +330,14 @@ static void SWCollectSubviewsRecursive(NSView *view, NSMutableArray *outViews)
 {
 	// Don't tie up loose ends if there's no tool!
 	currentTool = tool;
-	
+
 	SWTool *tempTool = [toolbox toolForLabel:currentTool];
-		
+
 	[fillMatrix setHidden:(![tempTool shouldShowFillOptions])];
 	[transparencyMatrix setHidden:(![tempTool shouldShowTransparencyOptions])];
-	
-	// Handle resizing of tool palette, based on which tool is selected
-	NSRect aRect = [[super window] frame];
-	if ([tempTool shouldShowFillOptions] || [tempTool shouldShowTransparencyOptions]) {
-		aRect.origin.y += (aRect.size.height - LARGE_HEIGHT);
-		aRect.size.height = LARGE_HEIGHT;
-	} else {
-		aRect.origin.y += (aRect.size.height - SMALL_HEIGHT);
-		aRect.size.height = SMALL_HEIGHT;
-	}
-	[[super window] setFrame:aRect display:YES animate:YES];
+
+	// The toolbox is now embedded in the document window, so no window resizing needed.
+	// Just re-normalize the layout so fill/transparency rows appear/disappear in place.
 	[self normalizeToolboxLayout];
 	[self performSelector:@selector(normalizeToolboxLayout) withObject:nil afterDelay:0.0];
 }
@@ -340,11 +347,9 @@ static void SWCollectSubviewsRecursive(NSView *view, NSMutableArray *outViews)
 {
 	static BOOL loggedOnce = NO;
 
-	NSWindow *window = [self window];
-	if (!window)
-		return;
-
-	NSView *contentView = [window contentView];
+	// Use the saved root view reference rather than going through the panel window.
+	// After embedding, _toolboxRootView lives inside the document window's sidebar.
+	NSView *contentView = _toolboxRootView;
 	if (!contentView)
 		return;
 
@@ -582,6 +587,7 @@ static void SWCollectSubviewsRecursive(NSView *view, NSMutableArray *outViews)
 {
 	[[NSNotificationCenter defaultCenter] removeObserver:self];
 	[toolbox release];
+	[_toolboxRootView release];
 	[super dealloc];
 }
 

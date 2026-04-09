@@ -30,27 +30,31 @@ typedef enum {
 @class SWToolbox;
 @class SWDocument;
 
-@interface SWToolboxController : NSWindowController {	
+@interface SWToolboxController : NSWindowController {
 	NSColor *foregroundColor;
 	NSColor *backgroundColor;
 	NSString *currentTool;
 	NSInteger lineWidth;
 	SWFillStyle fillStyle;
 	BOOL selectionTransparency;
-	
+
 	IBOutlet SWMatrix *toolMatrix;
 	IBOutlet SWMatrix *transparencyMatrix;
-	IBOutlet SWMatrix *fillMatrix;	
-	
+	IBOutlet SWMatrix *fillMatrix;
+
 	// My toolbox -- used when there's no active document
 	SWToolbox *toolbox;
-    
+
     // Active Document
     SWDocument *activeDocument;
+
+    // The root view of the toolbox panel (retained for embedding in document windows)
+    NSView *_toolboxRootView;
 }
 
 // Accessors
 + (id)sharedToolboxPanelController;
+- (NSView *)toolboxRootView;
 
 // Mutators
 - (IBAction)changeCurrentTool:(id)sender;
@@ -59,6 +63,7 @@ typedef enum {
 
 // Other stuff
 - (void)updateInfo;
+- (void)normalizeToolboxLayout;
 - (void)switchToScissors:(id)sender;
 - (IBAction)flipColors:(id)sender;
 

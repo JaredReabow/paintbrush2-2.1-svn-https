@@ -37,9 +37,12 @@
 // Synthesize our properties here
 @synthesize toolbox;
 @synthesize paintView;
+@synthesize toolboxContainerView;
 
 // TODO: Nasty hack
 static BOOL kSWDocumentWillShowSheet = YES;
+static const CGFloat kSWDefaultDocumentWidth = 1920.0;
+static const CGFloat kSWDefaultDocumentHeight = 1080.0;
 
 - (id)init
 {
@@ -102,14 +105,17 @@ static BOOL kSWDocumentWillShowSheet = YES;
 		resizeController = [[SWResizeWindowController alloc] initWithWindowNibName:@"ResizePanel"];
 
 	toolboxController = [SWToolboxController sharedToolboxPanelController];
-	
+
+	// Embed the shared toolbox view into this document's left sidebar.
+	[self embedToolboxView];
+
 	clipView = [[SWCenteringClipView alloc] initWithFrame:[[scrollView contentView] frame]];
 	//[clipView setBackgroundColor:[NSColor windowBackgroundColor]];
 	
 	// The Scroll View contains the clip view, which is the superclass of the paint view (whew!)
 	[scrollView setContentView:(NSClipView *)clipView];
 	[clipView setDocumentView:paintView];
-	[scrollView setScaleFactor:1.0 adjustPopup:YES];
+	[scrollView setScaleFactor:0.25 adjustPopup:YES];
 	
 	// Get and set the background image of the clip view
 	NSImage *bgImage = [NSImage imageNamed:@"bgImage"];
@@ -117,17 +123,20 @@ static BOOL kSWDocumentWillShowSheet = YES;
 		[clipView setBgImagePattern:bgImage];
 		
 	// If the user opened an image
-	if (dataSource) 
+	if (dataSource)
 		[self setUpPaintView];
 	else
 	{
 		// When we create a new document
-		if (kSWDocumentWillShowSheet) 
+		if (kSWDocumentWillShowSheet)
 		{
-			[[aController window] orderFront:self];
-			[self raiseSizeSheet:aController];
+			// Create new blank documents at a fixed Paint-style default size.
+			// This intentionally ignores previously saved size-sheet values.
+			NSSize openingSize = NSMakeSize(kSWDefaultDocumentWidth, kSWDefaultDocumentHeight);
+			dataSource = [[SWImageDataSource alloc] initWithSize:openingSize];
+			[self setUpPaintView];
 		}
-		else 
+		else
 		{
 			[SWDocument setWillShowSheet:YES];
 			dataSource = [[SWImageDataSource alloc] initWithPasteboard];
@@ -139,15 +148,39 @@ static BOOL kSWDocumentWillShowSheet = YES;
 }
 
 
+// Moves the shared toolbox root view into this document's left sidebar container.
+// Safe to call multiple times; re-parenting only happens when necessary.
+- (void)embedToolboxView
+{
+	NSView *toolboxView = [toolboxController toolboxRootView];
+	if (toolboxView && toolboxContainerView &&
+		[toolboxView superview] != toolboxContainerView) {
+		[toolboxContainerView addSubview:toolboxView];
+		[toolboxView setFrame:[toolboxContainerView bounds]];
+		[toolboxView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
+		[toolboxController normalizeToolboxLayout];
+	}
+}
+
+// NSWindowDelegate — re-embed the toolbox when this window becomes key
+// (the user may have switched between multiple open documents).
+- (void)windowDidBecomeKey:(NSNotification *)notification
+{
+	[self embedToolboxView];
+}
+
 - (void)setUpPaintView
 {
 	[paintView preparePaintViewWithDataSource:dataSource
 									  toolbox:toolbox];
-	
+
 	// Use external method to determine the window bounds
 	NSRect viewRect = [paintView frame];
 	NSRect tempRect = [paintView calculateWindowBounds:viewRect];
-	
+
+	// Add the width of the embedded toolbox sidebar (72px) plus the 1px separator.
+	tempRect.size.width += 73;
+
 	// Apply the changes to the new document
 	[[paintView window] setFrame:tempRect display:YES animate:YES];
 }

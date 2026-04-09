@@ -27,4 +27,10 @@
 	return NO;
 }
 
+// The toolbox is now embedded inside document windows.
+// Block all attempts to show this panel as a floating window.
+- (void)orderFront:(id)sender          { }
+- (void)makeKeyAndOrderFront:(id)sender { }
+- (void)orderFrontRegardless           { }
+
 @end

@@ -53,8 +53,8 @@ NSString * const kSWUndoKey = @"UndoLevels";
 		NSMutableDictionary *defaultValues = [NSMutableDictionary dictionary];
 		
 		// Put initial defaults in the dictionary
-		[defaultValues setObject:[NSNumber numberWithInt:640] forKey:@"HorizontalSize"];
-		[defaultValues setObject:[NSNumber numberWithInt:480] forKey:@"VerticalSize"];
+		[defaultValues setObject:[NSNumber numberWithInt:1920] forKey:@"HorizontalSize"];
+		[defaultValues setObject:[NSNumber numberWithInt:1080] forKey:@"VerticalSize"];
 		[defaultValues setObject:[NSNumber numberWithInt:10] forKey:kSWUndoKey];
 		[defaultValues setObject:@"PNG" forKey:@"FileType"];
 		
@@ -63,7 +63,9 @@ NSString * const kSWUndoKey = @"UndoLevels";
 
 		[[NSColorPanel sharedColorPanel] setShowsAlpha:YES];
 		[NSColorPanel setPickerMode:NSCrayonModeColorPanel];
-		[[SWToolboxController sharedToolboxPanelController] showWindow:self];
+		// Force the toolbox nib to load now (so the view is ready before any document opens).
+		// The toolbox is no longer a floating window; it gets embedded in each document window.
+		[SWToolboxController sharedToolboxPanelController];
 	}
 	
 	return self;
@@ -87,15 +89,9 @@ NSString * const kSWUndoKey = @"UndoLevels";
 }
 
 
-// Makes the toolbox panel appear and disappear
+// The toolbox is now embedded in each document window; this action is a no-op.
 - (IBAction)showToolboxPanel:(id)sender
 {
-	SWToolboxController *toolboxPanel = [SWToolboxController sharedToolboxPanelController];
-	if ([[toolboxPanel window] isVisible]) {
-		[toolboxPanel close];
-	} else {
-		[toolboxPanel showWindow:self];
-	}
 }
 
 - (IBAction)showPreferencePanel:(id)sender

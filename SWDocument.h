@@ -36,10 +36,13 @@
 {
 	IBOutlet SWPaintView *paintView;
 	IBOutlet SWScalingScrollView *scrollView;	/* ScrollView containing document */
-	
+
+	// Left sidebar container where the shared toolbox view is embedded
+	IBOutlet NSView *toolboxContainerView;
+
 	// The image data
 	SWImageDataSource * dataSource;
-	
+
 	// A bunch of controllers and one view
 	SWToolboxController *toolboxController;
 	SWToolbox *toolbox;
@@ -48,7 +51,7 @@
 	SWSizeWindowController *sizeController;
 	SWResizeWindowController *resizeController;
 	SWSavePanelAccessoryViewController *savePanelAccessoryViewController;
-	
+
 	// Misc other member variables
 	NSNotificationCenter *nc;
 	NSString *currentFileType;
@@ -57,6 +60,7 @@
 // Properties
 @property (readonly) SWToolbox *toolbox;
 @property (readonly) SWPaintView *paintView;
+@property (readonly) NSView *toolboxContainerView;
 
 
 // Methods called by menu items

@@ -361,7 +361,8 @@
 	} 
 	else
 	{
-		[[[toolboxController window] contentView] keyDown:event];
+		// Forward key events to the toolbox root view (now embedded in the document window).
+		[[toolboxController toolboxRootView] keyDown:event];
 	}
 }
 

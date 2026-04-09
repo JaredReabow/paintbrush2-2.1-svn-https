@@ -1,6 +1,7 @@
 .DS_Store
 .svn/
 .build/
+.codex-derived/
 
 *.xcworkspace/
 xcuserdata/
